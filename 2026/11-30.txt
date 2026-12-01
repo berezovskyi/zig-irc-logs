@@ -1,0 +1,108 @@
+1796027745
+GreaseMonkey!greaser@user/greasemonkey
+in a codebase that makes use of std.Io, what's the preferred way of handling signals? thinking of Linux here and in turn other Unices, but i'll also eventually need ctrl-c handling on Windows
+
+1796028108
+GreaseMonkey!greaser@user/greasemonkey
+rerm
+
+1796028122
+GreaseMonkey!greaser@user/greasemonkey
+ctrl-break might be the only form that gets used on windows, but yeah, same diff
+
+1796028324
+Affliction!~afflictio@idlerpg/player/affliction
+no idea if it handles windows' equivalent, but I've used zio for handling signals in a server on linux, 0.16, haven't looked into if 0.17 adds stuff for that. It's pretty much the only reason I'm pulling zio in.
+
+1796028395
+Affliction!~afflictio@idlerpg/player/affliction
+That said, you can just register a signal handler manually and set a flag. Naturally the event loop probably won't notice it though.
+
+1796028461
+Affliction!~afflictio@idlerpg/player/affliction
+and I do that in another app that just has to respond to SIGTERM, via std.posix.sigaction
+
+1796028570
+Affliction!~afflictio@idlerpg/player/affliction
+zig's std presumably has less global or static state that can be mangled by running logic in a handler, but just in case I just set a flag and let the main loop deal with it.
+
+1796028684
+GreaseMonkey!greaser@user/greasemonkey
+thanks for that, i'll go down the std.posix.sigaction route
+
+1796028706
+Affliction!~afflictio@idlerpg/player/affliction
+quick scan of 0.17's std.Io, don't think there's any equivalent yet
+
+1796031529
+estherbunny!~esther@user/estherbunny
+hey all, how do yall feel about the type capture proposal? https://codeberg.org/ziglang/zig/issues/32099
+
+1796032170
+vigoux!~vigoux@user/vigoux
+looks nice !
+
+1796032451
+vigoux!~vigoux@user/vigoux
+It would probably making "intents" clearer when reading code too, btw
+
+1796032538
+estherbunny!~esther@user/estherbunny
+indeed
+
+1796032543
+Affliction!~afflictio@idlerpg/player/affliction
+Initial reaction was "nope", but it's growing on me the more code I read from that thread.
+
+1796032622
+vigoux!~vigoux@user/vigoux
+Yeah I feel like this makes reading code (and especially function signatures) much easier
+
+1796032674
+vigoux!~vigoux@user/vigoux
+Having a way to "nest" this to some degree would be nice too: `*const |T|` / `[]|T|` and friends
+
+1796032878
+estherbunny!~esther@user/estherbunny
+idk, on the one hand that would be quite nice, on the other it might cause confusion with if/else/for/while/switch captures as like "why can't we destructure there as well?"
+
+1796032893
+estherbunny!~esther@user/estherbunny
+ive got mixed feelings
+
+1796032917
+estherbunny!~esther@user/estherbunny
+but type captures in and of themselves look really nice
+
+1796032948
+estherbunny!~esther@user/estherbunny
+s/look/seem/
+
+1796033872
+twelve!uid771702@id-771702.lymington.irccloud.com
+also restricting type capture to only a place that expects a type is gonna be a nice rule
+
+1796034267
+chmod222!~chmod222@user/chmod222
+It feels a bit weird but I also like it, especially since like 90% of "anytype" uses are directly followed by @TypeOf(that_anytype)
+
+1796034305
+chmod222!~chmod222@user/chmod222
+Just lean in and treat that as what they are, implicit generics
+
+1796048906
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+is there a good example of implementing own std.Io.Writer implementation that wraps another writer?   i've tried googling but it's all either old zig or early articles on new zig writer interface
+
+1796049074
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+btw what i want to do is have a data structure that wraps in-memory buffer and allows saving fmt-based messages. currently i use std.fmt.bufPrint() but i want to "ban" writing 0x00 and 0x01 specifically, yet still be able to use .print()
+
+1796049363
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+ok, maybe i will use std.Io.Writer.fixed() .. it's pretty much what i want and i has only about 50 lines..  2/3 of the functions required by the inteface are failing, which is ok in my use case
+
+1796056686
+Digit!~user@user/digit
+what's the coolest new feature in zig?
+
