@@ -1,0 +1,132 @@
+1796093077
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+should .drain() on success return just the number of bytes in data including the final element?  or should the final element be multiplied by 'splat' ?
+
+1796093291
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+(btw i'm still working with 0.16)
+
+1796093375
+Affliction!~afflictio@idlerpg/player/affliction
+IME, if you get it wrong, you'll probably spin forever. let me see what my writers do
+
+1796093430
+Affliction!~afflictio@idlerpg/player/affliction
+Yeah, the total count of bytes accepted
+
+1796093486
+Affliction!~afflictio@idlerpg/player/affliction
+so, self.buffered().len + sum of the lengths of all input buffers but one + length of the final element * splat
+
+1796093535
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+thanks.  my writed does that .. still spins forever sometimes tho :)
+
+1796093760
+Affliction!~afflictio@idlerpg/player/affliction
+hm, here's the last Writer I wrote, it works for me, but it's possible I've not hit the situation you have https://bpa.st/ECQGPATMTNTDQTFVQD4PNDN4DM#1L55-L55
+
+1796093812
+Affliction!~afflictio@idlerpg/player/affliction
+pretty sure I based it on something from std
+
+1796093947
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+oh i think i got my bug .. bad loop boundary .   https://bpa.st/27TGU#1L110-L110   (that was `1..splat` but i already do one splat above and re-use the result)
+
+1796093999
+Affliction!~afflictio@idlerpg/player/affliction
+I think splat can be (but ideally shouldn't) be 0?
+
+1796094007
+Affliction!~afflictio@idlerpg/player/affliction
+in which case you don't write the last buffer, afaik
+
+1796094041
+Affliction!~afflictio@idlerpg/player/affliction
+in any case, https://ziglang.org/documentation/0.17.1/std/#src/std/Io/Writer.zig line 2368 shows how Writer.Discarding calculates its result
+
+1796094042
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+it happens to be set to part of print that does not fit the buffer (last 2 tests)
+
+1796094188
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+oh wait that was not the bug .. `(1..splat)` was correct
+
+1796094865
+netvor!~netvor@2a00:ca8:a1f:cd0:5d1:63f:d31b:c1f
+so fixed.. actually i was not failing on first splat:  https://bpa.st/RP2US#1L114-L114 
+
+1796117632
+estherbunny!~esther@user/estherbunny
+whats up with the resume and suspend keywords? is that just left over from the old zig async? can they do anything that can't be done with async?
+
+1796121629
+tranzystorekk!86175ff574@voidlinux/maintainer/tranzystorekk
+estherbunny: i think it might be reserved for future use, though most likely just a leftover from the past
+
+1796122314
+estherbunny!~esther@user/estherbunny
+i see
+
+1796146522
+sjh!~sjh@user/sjh
+i don't understand why in ziglings 076 (sentinels), why the for loop over the 'nums' array doesn't stop at the sentinel value inserted at position 3.  is that because the for loop is based on the length of the array and not the sentinel value?
+
+1796146952
+vyivel!~vyivel@user/Vyivel
+sjh: a sentinel-terminated slice/array only guarantees that the element indexed by its length is equal to the sentinel
+
+1796146981
+vyivel!~vyivel@user/Vyivel
+and yes iterating over a sentinel-terminated slice/array only uses its length
+
+1796147088
+Gliptic!~glip@irc.glip.cc
+there's std.mem.span that finds the first sentinel and returns a slice up to it
+
+1796147134
+bblack!~bblack@wikimedia/bblack-WMF
+the difference is more stark when you have a raw many-item pointer (or a C pointer), e.g. `[*:0]u8`.  Functions operating on that type can /only/ find the end by hunting for the sentinel.
+
+1796147236
+bblack!~bblack@wikimedia/bblack-WMF
+I've only rarely found good use for sentinels outside of data exchange with C libraries, though
+
+1796147577
+sjh!~sjh@user/sjh
+the zigling exercise seemed to imply that all arrays are sentinel terminated, the compiler just does it for you by default 
+
+1796150049
+ledx!~thomas@user/ledx
+I'm learning how to use C libraries from zig, and have the following code. It works, but I'm not sure if I've done it the "correct" way. https://zigbin.io/df9e36
+
+1796150075
+ledx!~thomas@user/ledx
+I've bundled the library and headers inside the bass subfolder
+
+1796150374
+bblack!~bblack@wikimedia/bblack-WMF
+sjh: it's not really that all arrays are sentinel terminated.  it's that arrays in zig have comptime-known lengths (think like: they have a hidden, constant "length" field attached to them).  So everything that operates on an array knows the array's precise length, whether it's sentinel-terminated or not.
+
+1796150490
+bblack!~bblack@wikimedia/bblack-WMF
+it's helpful maybe to look at slices first.  "const foo: []u8 = ..." is a slice of unsigned bytes, which always has a runtime-known length, which you can read via "foo.len" (a slice takes twice the storage of a mere pointer, because internally it's a pointer plus a length field)
+
+1796150525
+bblack!~bblack@wikimedia/bblack-WMF
+arrays are kinda like slices whose length value is fixed at comptime and never changes
+
+1796164134
+mazunki!~quassel@178.232.51.29
+i'm fighting `zig.std.findZigLibDir()` / `findZigLibDirFromSelfExe()`. it seems to only work when the exe is zig itself, and i can't seem to find a standard way to get the path for zig either. is my only solution to parse `zig env`'s output through an external parse or hardcode it?
+
+1796164181
+mazunki!~quassel@178.232.51.29
+an external process spawn*
+
+1796164955
+mazunki!~quassel@178.232.51.29
+found a workaround by injecting it from build.zig as an option, but that's not great either. forces it to be a comptime value :/
+
