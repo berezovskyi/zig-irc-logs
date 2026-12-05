@@ -54,3 +54,91 @@ guyfischman: thanks!
 grayhatter!~grayhatte@user/grayhatter
 is there any way I can request a more robust network API for std lib? or is the language not ready for such a thing yet?
 
+1796494279
+grayhatter!~grayhatte@user/grayhatter
+before std.Io it was much more reasonable for me to side step the parts of stdlib that don't work, but I'm working on a library and it would be nice if it was one that other people would be able to use... so I feel like I'm forced into supporting/using the std.Io interface
+
+1796494512
+bblack!~bblack@wikimedia/bblack-WMF
+grayhatter: you still can, you're just going to have to make your own wrappers that look a lot like the old std.posix ones.  The bonus is you can customize a bit better on which error cases you actually need to differentiate, etc.
+
+1796494557
+bblack!~bblack@wikimedia/bblack-WMF
+You can have a mixed codebase, which is /mostly/ std.Io, but slips in std.posix-like wrappers here and there where needed, which operate on std.Io.net.Socket.handle or whatever (ditto address types)
+
+1796494589
+grayhatter!~grayhatte@user/grayhatter
+bblack I know I can, in my other apps I just call the linux api's directly. But it feels rude to ask for an Io, and then ignore it
+
+1796494655
+grayhatter!~grayhatte@user/grayhatter
+I know how to wire in support, but then I'm re-implementing my own Io interface/shim/thing... and I don't need **more** yaks to shave
+
+1796494679
+bblack!~bblack@wikimedia/bblack-WMF
+for a lot of things, you can even use straight up std.Io (esp using the lower-level interfaces like .operateTimeout(.net_read), etc.  just expect to have to side-step for some things (like custom get/sockopt things, and a lot of cases for unix sockets, etc.
+
+1796494707
+grayhatter!~grayhatte@user/grayhatter
+IMO Io is way to complex to be able to use piecemeal, without shipping the quality of code that would make **me** angry at it's author
+
+1796494713
+bblack!~bblack@wikimedia/bblack-WMF
+my biggest pain points on the std.Io(.net) stuff right now, is address and address familty support is weak outside of TCP
+
+1796494762
+grayhatter!~grayhatte@user/grayhatter
+s/weak/effectively broken
+
+1796494767
+bblack!~bblack@wikimedia/bblack-WMF
+IMHO, as a starting point, std.Io.net.IpAddress (which has ports in it) should be .IpSocketAddress, and the address-only parts should be composed into that from an .IpAddress that is port-free (and can be extended to support things like network/netmask ops, etc)
+
+1796494767
+grayhatter!~grayhatte@user/grayhatter
+yes, that's why I'm here :D
+
+1796494793
+bblack!~bblack@wikimedia/bblack-WMF
+but a step further than that, would be to just have a .SocketAddress that unions in AF_UNIX and the other oddball families...
+
+1796494814
+bblack!~bblack@wikimedia/bblack-WMF
+and then extend the other methods like connect to support other address families the same way they support IP more or less
+
+1796494818
+grayhatter!~grayhatte@user/grayhatter
+you perfectly understand why I phrased my intro question the way I did, there's a LOT of stuff "removed" when std.Io was added
+
+1796494832
+bblack!~bblack@wikimedia/bblack-WMF
+right now, connected unix sockets are a PITA and require side-stepping, for example
+
+1796494837
+andrewrk!~andrewrk@mail.ziglang.org
+guyfischman: if you reduce the complexity of zig_llvm.cpp by removing code or fixing bugs, that's a win in my book
+
+1796494863
+grayhatter!~grayhatte@user/grayhatter
+It's much better, (I'm much happy that network calls don't hit unreachable anymore), but also there's no easy escape hatch anymore
+
+1796494871
+bblack!~bblack@wikimedia/bblack-WMF
+I half-started on some PRs for some of this stuff a few times over the past few months, but never had the time to whip them into good-enough hape
+
+1796494884
+bblack!~bblack@wikimedia/bblack-WMF
+*shape
+
+1796494928
+bblack!~bblack@wikimedia/bblack-WMF
+but I think the best starting point for such an effort, is to split IpSocketAddress out as separate from a portless IpAddress, then consider the design questions around building a family-abstracted SocketAddress to rule them all
+
+1796494936
+andrewrk!~andrewrk@mail.ziglang.org
+grayhatter: are there issues open to cover your pain points?
+
+1796494976
+grayhatter!~grayhatte@user/grayhatter
+bblack yeah, contributing fixes back to zig is non-trivial, that's why I'm asking for this perspective/opinion about the shape and near future so I can decide which path I want to look at (invest in) first
+
