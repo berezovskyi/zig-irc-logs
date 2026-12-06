@@ -1,0 +1,316 @@
+1796442550
+rsarv3006!~rsarv3006@user/rsarv3006
+I tried thinking hard enough, it resulted in further rantings against Microslop and a headache... 10/10 would again
+
+1796446592
+fakepeople!~vision@user/fakepeople
+As I mentioned recently, I have successfully installed Zig on Haiku via pkgsrc, so I’ve started a thread on the Haiku forum to discuss using Zig on the platform. Please feel free to share your ideas on what kind of things could be built using Zig!
+
+1796446595
+fakepeople!~vision@user/fakepeople
+However, please note that the Haiku development team has explicitly stated that they have no intention of moving away from C++ to another programming language; therefore, I ask that you refrain from posting requests to rewrite Haiku itself in Zig.
+
+1796446601
+fakepeople!~vision@user/fakepeople
+https://discuss.haiku-os.org/t/zig-on-haiku/20566
+
+1796457648
+andrewrk!~andrewrk@mail.ziglang.org
+fakepeople: here is an explanation of why zig support for haiku is tier 3: https://ziglang.org/learn/platform-support/x86_64-haiku/
+
+1796457672
+andrewrk!~andrewrk@mail.ziglang.org
+you can see there are 2 specific requirements for tier 2 that it doesn't meet
+
+1796457697
+andrewrk!~andrewrk@mail.ziglang.org
+tier 2 is actually quite a high bar 
+
+1796458647
+fakepeople!~vision@user/fakepeople
+andrewrk: I understand that since Haiku itself is an operating system still in its beta phase, it is not a high priority for the Zig project, and that using Zig on Haiku comes with certain limitations.
+
+1796458651
+fakepeople!~vision@user/fakepeople
+However, Zig was previously unavailable in HaikuDepot (Haiku’s official repository), meaning it was not even possible to use Zig on Haiku until now. I believe that by making Zig available on Haiku—even if in an imperfect state—I can contribute to the ecosystems of both Zig and Haiku.
+
+1796477926
+estherbunny!~esther@user/estherbunny
+is there a way to (re)build the compiler while specifying --zig-lib=../lib but without rebuilding the maker? it just wastes a lot of time for me to change a few files but then i have to rebuild the whole compiler from zero because the maker has to be rebuilt (even though my changes have nothing to do with the maker)...
+
+1796478172
+guyfischman!~guyfischm@user/guyfischman
+andrewrk: re not changing zig_llvm.cpp to not make gh#25492 harder - does that go for bug fixes too or just optimizations?
+
+1796479461
+guyfischman!~guyfischm@user/guyfischman
+estherbunny: i don't think there's anything out of the box for that, but you can re-use the maker directly. ZIG_VERBOSE_CMD=1 zig build --zig-lib=something will give you the maker's filepath, and then you can zig-maker build --zig-lib=something --zig=$(which zig) --global-cache=$HOME/.cache/zig --seed=0x1. global cache might be different if you're not on mac.
+
+1796479520
+estherbunny!~esther@user/estherbunny
+guyfischman: thanks!
+
+1796494096
+grayhatter!~grayhatte@user/grayhatter
+is there any way I can request a more robust network API for std lib? or is the language not ready for such a thing yet?
+
+1796494279
+grayhatter!~grayhatte@user/grayhatter
+before std.Io it was much more reasonable for me to side step the parts of stdlib that don't work, but I'm working on a library and it would be nice if it was one that other people would be able to use... so I feel like I'm forced into supporting/using the std.Io interface
+
+1796494512
+bblack!~bblack@wikimedia/bblack-WMF
+grayhatter: you still can, you're just going to have to make your own wrappers that look a lot like the old std.posix ones.  The bonus is you can customize a bit better on which error cases you actually need to differentiate, etc.
+
+1796494557
+bblack!~bblack@wikimedia/bblack-WMF
+You can have a mixed codebase, which is /mostly/ std.Io, but slips in std.posix-like wrappers here and there where needed, which operate on std.Io.net.Socket.handle or whatever (ditto address types)
+
+1796494589
+grayhatter!~grayhatte@user/grayhatter
+bblack I know I can, in my other apps I just call the linux api's directly. But it feels rude to ask for an Io, and then ignore it
+
+1796494655
+grayhatter!~grayhatte@user/grayhatter
+I know how to wire in support, but then I'm re-implementing my own Io interface/shim/thing... and I don't need **more** yaks to shave
+
+1796494679
+bblack!~bblack@wikimedia/bblack-WMF
+for a lot of things, you can even use straight up std.Io (esp using the lower-level interfaces like .operateTimeout(.net_read), etc.  just expect to have to side-step for some things (like custom get/sockopt things, and a lot of cases for unix sockets, etc.
+
+1796494707
+grayhatter!~grayhatte@user/grayhatter
+IMO Io is way to complex to be able to use piecemeal, without shipping the quality of code that would make **me** angry at it's author
+
+1796494713
+bblack!~bblack@wikimedia/bblack-WMF
+my biggest pain points on the std.Io(.net) stuff right now, is address and address familty support is weak outside of TCP
+
+1796494762
+grayhatter!~grayhatte@user/grayhatter
+s/weak/effectively broken
+
+1796494767
+bblack!~bblack@wikimedia/bblack-WMF
+IMHO, as a starting point, std.Io.net.IpAddress (which has ports in it) should be .IpSocketAddress, and the address-only parts should be composed into that from an .IpAddress that is port-free (and can be extended to support things like network/netmask ops, etc)
+
+1796494767
+grayhatter!~grayhatte@user/grayhatter
+yes, that's why I'm here :D
+
+1796494793
+bblack!~bblack@wikimedia/bblack-WMF
+but a step further than that, would be to just have a .SocketAddress that unions in AF_UNIX and the other oddball families...
+
+1796494814
+bblack!~bblack@wikimedia/bblack-WMF
+and then extend the other methods like connect to support other address families the same way they support IP more or less
+
+1796494818
+grayhatter!~grayhatte@user/grayhatter
+you perfectly understand why I phrased my intro question the way I did, there's a LOT of stuff "removed" when std.Io was added
+
+1796494832
+bblack!~bblack@wikimedia/bblack-WMF
+right now, connected unix sockets are a PITA and require side-stepping, for example
+
+1796494837
+andrewrk!~andrewrk@mail.ziglang.org
+guyfischman: if you reduce the complexity of zig_llvm.cpp by removing code or fixing bugs, that's a win in my book
+
+1796494863
+grayhatter!~grayhatte@user/grayhatter
+It's much better, (I'm much happy that network calls don't hit unreachable anymore), but also there's no easy escape hatch anymore
+
+1796494871
+bblack!~bblack@wikimedia/bblack-WMF
+I half-started on some PRs for some of this stuff a few times over the past few months, but never had the time to whip them into good-enough hape
+
+1796494884
+bblack!~bblack@wikimedia/bblack-WMF
+*shape
+
+1796494928
+bblack!~bblack@wikimedia/bblack-WMF
+but I think the best starting point for such an effort, is to split IpSocketAddress out as separate from a portless IpAddress, then consider the design questions around building a family-abstracted SocketAddress to rule them all
+
+1796494936
+andrewrk!~andrewrk@mail.ziglang.org
+grayhatter: are there issues open to cover your pain points?
+
+1796494976
+grayhatter!~grayhatte@user/grayhatter
+bblack yeah, contributing fixes back to zig is non-trivial, that's why I'm asking for this perspective/opinion about the shape and near future so I can decide which path I want to look at (invest in) first
+
+1796495063
+grayhatter!~grayhatte@user/grayhatter
+andrewrk https://codeberg.org/ziglang/zig/pulls/36648
+
+1796495119
+grayhatter!~grayhatte@user/grayhatter
+lol, I think I opened this issue before I deleted my codeberg account
+
+1796495136
+andrewrk!~andrewrk@mail.ziglang.org
+oh that PR looks quite mergable
+
+1796495198
+grayhatter!~grayhatte@user/grayhatter
+maybe `Io` needs an `err: ?UnexpectedError = null` field...
+
+1796495249
+andrewrk!~andrewrk@mail.ziglang.org
+sounds like "on error resume next" from vb6
+
+1796495270
+bblack!~bblack@wikimedia/bblack-WMF
+I think, in terms of philosophy, I understand breaking/removing the other crutches, though.  It forces us to confront and fix all the edge cases for std.Io, eventually.  Otherwise people would just use the crutches and never make the transition.
+
+1796495380
+grayhatter!~grayhatte@user/grayhatter
+the more important preface to my next comment is, I enjoy writing/using zig as much as I do BECAUSE it's so adamant about fixing/preventing subtle or unexpected faults.... but I will never agree that breaking things for other people is reasonable
+
+1796495413
+bblack!~bblack@wikimedia/bblack-WMF
+I get that, but the big asterisk is this is pre-1.0 and this is part of how the design gets worked out, too
+
+1796495441
+grayhatter!~grayhatte@user/grayhatter
+>  or is the language not ready for such a thing yet?
+
+1796495443
+bblack!~bblack@wikimedia/bblack-WMF
+I assume by 1.0, the std.Io.net stuff should support all reasonable usecases/families/etc without hacky escape hatches
+
+1796495510
+grayhatter!~grayhatte@user/grayhatter
+I'm not objecting to me finding faults in the stdlib... the frustrating part is finding them 11 months ago, and the PR fixing it has been idling for 3 months on top of that :/
+
+1796495591
+andrewrk!~andrewrk@mail.ziglang.org
+suggestion: patch std lib, send patch upstream, and then use your fork until it gets merged
+
+1796495594
+grayhatter!~grayhatte@user/grayhatter
+andrewrk I was thinking more along the lines of Io.Reader/Writer returning an abstracted error set
+
+1796495622
+andrewrk!~andrewrk@mail.ziglang.org
+you can also pull other open patches into your fork and test them out, and mention that you have been using them on the PR. that will help ensure quality and help get them merged faster
+
+1796495629
+bblack!~bblack@wikimedia/bblack-WMF
+where I'm at now on my authdns server port (which has lot of edge case usage, like unix sockets and low-level tight network loops, etc), is that I'm now mostly-std.Io.-centric, but with some hacks that do their best to be minimal and work with std.Io data types at the edges.
+
+1796495645
+grayhatter!~grayhatte@user/grayhatter
+I could branch on error.Unexpected, but I don't want to assume it was "connection refused" if it was something else I did
+
+1796495658
+andrewrk!~andrewrk@mail.ziglang.org
+you gotta learn how to friendly fork
+
+1796495753
+grayhatter!~grayhatte@user/grayhatter
+I know how to fork, but I want to create things other people can use and benefit from... "here, you can use this library I put a lot of work into" becomes a non-starter for ~everyone (myself included) when it's immediately followed by "you just have to switch to my fork of std lib"
+
+1796495808
+andrewrk!~andrewrk@mail.ziglang.org
+that's a good point. the suggestion only works for application code, not packages in the ecosystem
+
+1796496019
+andrewrk!~andrewrk@mail.ziglang.org
+I merged #36648
+
+1796496029
+andrewrk!~andrewrk@mail.ziglang.org
+any other open PRs that are blocking you?
+
+1796496043
+grayhatter!~grayhatte@user/grayhatter
+I want to help make things better, but usually when I try I'll get scolded, or the work will get ignored... both results in me feeling bad about it, and that's not compatible with my current level of depression
+
+1796496069
+andrewrk!~andrewrk@mail.ziglang.org
+scolded? by whom?
+
+1796496073
+grayhatter!~grayhatte@user/grayhatter
+<3 thank you, no PRs come to mind, but I'm sure there are plenty
+
+1796496076
+grayhatter!~grayhatte@user/grayhatter
+you
+
+1796496093
+andrewrk!~andrewrk@mail.ziglang.org
+I'm sorry I don't recall what you are talking about
+
+1796496133
+grayhatter!~grayhatte@user/grayhatter
+It's fine, it's not that important
+
+1796496183
+grayhatter!~grayhatte@user/grayhatter
+the more important question is; would you accept (review eventually) a PR that converts crypto.Tls.Client from the decoder you wrote, to use an Io.Reader instead?
+
+1796496266
+grayhatter!~grayhatte@user/grayhatter
+there are a number of "improvements" that I'd like to submit to the TLS client so that I don't have to maintain my own version for my quic library... (just the quic parts)
+
+1796496278
+grayhatter!~grayhatte@user/grayhatter
+it would (could) also come with a working Tls server implementation
+
+1796496283
+andrewrk!~andrewrk@mail.ziglang.org
+huh, it already uses Io.Reader
+
+1796496303
+grayhatter!~grayhatte@user/grayhatter
+is that new in master?
+
+1796496336
+andrewrk!~andrewrk@mail.ziglang.org
+that was part of 0.16
+
+1796496491
+grayhatter!~grayhatte@user/grayhatter
+oh, I meant instead of tls.Decoder (and the comptime sized hello array)
+
+1796496626
+chish!~chish@user/chish
+Hello people!! How's it going!
+
+1796496634
+grayhatter!~grayhatte@user/grayhatter
+quic changes the shape (call order) of the handshake, such that it was easier to pass in a reader, and take directly from that reader instead of the existing tls.Decoder
+
+1796496665
+chish!~chish@user/chish
+Oh I guess there some interesting convo doing on.. I am just here to checkout on other people who love zig.. I am just learning it and am loving the language
+
+1796496702
+grayhatter!~grayhatte@user/grayhatter
+(The reasons are quic specific I don't think it would improve the existing implementation. Outside of it being a red diff)
+
+1796496755
+grayhatter!~grayhatte@user/grayhatter
+hello chish, glad you're enjoying it!
+
+1796496853
+chish!~chish@user/chish
+grayhatter: Heyyy.. I am now kinda interested in quic! I am still learning zig while juggling my college but I would like to check it out on this Sunday
+
+1796497123
+grayhatter!~grayhatte@user/grayhatter
+I'd link it, but it's still kind of a hot mess, (and doesn't actually support retransmits, nor http/3 yet so still vaporware today) I just finished some of the tls server bits, because that was the easiest way to get a working tls server for smtp library... but if you're really interested send me a DM and I can link it
+
+1796497161
+grayhatter!~grayhatte@user/grayhatter
+it's not hidden or private, or anything... it's just that I try to only link things that aren't broken
+
+1796497203
+chish!~chish@user/chish
+ohhh.. I would like to check it out when you feel so to link it ;)
+
