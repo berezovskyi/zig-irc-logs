@@ -1,0 +1,392 @@
+1796695408
+grayhatter!~grayhatte@user/grayhatter
+anyone with a codeberg interested and willing to submit a 1 line diff to the stdlib? https://ziglang.org/documentation/master/std/#std.mem.findPos `if (needle.len > haystack.len) return null;` should be `if (needle.len > haystack.len - start_index) return null;` (can also link a patch if that's easier)
+
+1796695533
+andrewrk!~andrewrk@mail.ziglang.org
+sure link a patch (with test case)
+
+1796695590
+grayhatter!~grayhatte@user/grayhatter
+andrewrk wilco, give me 5m
+
+1796697429
+grayhatter!~grayhatte@user/grayhatter
+andrewrk took more of a look at the impl, and before I thought it was a bug but the simple fix I suggested above didn't actually fix the bug so I'm less convinced this is actually as easy as I'd hoped, added some more context to the commit
+
+1796697435
+grayhatter!~grayhatte@user/grayhatter
+curl https://srctree.gr.ht/repo/zig/commit/818552a5
+
+1796697440
+grayhatter!~grayhatte@user/grayhatter
+err, sorry
+
+1796697450
+grayhatter!~grayhatte@user/grayhatter
+curl https://srctree.gr.ht/repo/zig/commit/818552a5.patch
+
+1796697555
+grayhatter!~grayhatte@user/grayhatter
+the tests pass as expected/written on `0.17.0` but that patch is applied to master (untested) because I thought that would be easier to review? LMK if you need/want changes
+
+1796697771
+andrewrk!~andrewrk@mail.ziglang.org
+no this is wrong
+
+1796697780
+andrewrk!~andrewrk@mail.ziglang.org
+it should assert the start index is in range instead
+
+1796697781
+grayhatter!~grayhatte@user/grayhatter
+(git works as expected on that repo if that's easier)
+
+1796697802
+grayhatter!~grayhatte@user/grayhatter
+standby, I'll fix the if, and add an assert
+
+1796697836
+andrewrk!~andrewrk@mail.ziglang.org
+oh I didn't notice the status quo code violated that. let me reconsider
+
+1796697899
+grayhatter!~grayhatte@user/grayhatter
+I still think it's a bug due to what I assume is an early return optimization
+
+1796697902
+andrewrk!~andrewrk@mail.ziglang.org
+hm no that's checking needle.len, not start_index
+
+1796697928
+grayhatter!~grayhatte@user/grayhatter
+I don't think the stdlib should return an index greater than the buffer it was given
+
+1796697963
+grayhatter!~grayhatte@user/grayhatter
+I could be wrong about that, but I do use the stdlib to sanitize and sanity check code for me, to avoid that boilerplate everywhere
+
+1796698038
+grayhatter!~grayhatte@user/grayhatter
+I think adding that assert is reasonable even if you don't want to change the behavior otherwise
+
+1796698057
+andrewrk!~andrewrk@mail.ziglang.org
+if (needle.len > haystack.len - start_index) return null;
+
+1796698072
+andrewrk!~andrewrk@mail.ziglang.org
+that's a good change. and then just add "Asserts start_index is in range." to the docs
+
+1796698079
+grayhatter!~grayhatte@user/grayhatter
+that's what I changed the first if too after I added the assert
+
+1796698093
+andrewrk!~andrewrk@mail.ziglang.org
+`haystack.len - start_index` *is* an assertion
+
+1796698094
+grayhatter!~grayhatte@user/grayhatter
+do you want -, because I have -|
+
+1796698116
+grayhatter!~grayhatte@user/grayhatter
+ahh, lol ok, 20s
+
+1796698182
+grayhatter!~grayhatte@user/grayhatter
+curl https://srctree.gr.ht/repo/zig/commit/e72cbdced9.patch (or browser view https://srctree.gr.ht/repo/zig/commit/e72cbdced9 )
+
+1796698197
+andrewrk!~andrewrk@mail.ziglang.org
+findPosLinear needs a corresponding edit
+
+1796698245
+grayhatter!~grayhatte@user/grayhatter
+these tests will panic now, give me a sec I'll fix both
+
+1796698245
+andrewrk!~andrewrk@mail.ziglang.org
+findScalarPos already has the assertion but needs the doc addition
+
+1796698270
+andrewrk!~andrewrk@mail.ziglang.org
+findAnyPos has the assertion; needs doc addition
+
+1796698285
+andrewrk!~andrewrk@mail.ziglang.org
+findNonePos has the assertion; needs doc addition
+
+1796698351
+grayhatter!~grayhatte@user/grayhatter
+findAnyPos returns null
+
+1796698404
+grayhatter!~grayhatte@user/grayhatter
+findNonePos also returns null without assert
+
+1796698568
+grayhatter!~grayhatte@user/grayhatter
+I'm a bit lost given you described `if (start_index >= slice.len) return null;` as an assertion instead of a check?
+
+1796698601
+grayhatter!~grayhatte@user/grayhatter
+from findScalarPos line 1370 in my commit
+
+1796698620
+andrewrk!~andrewrk@mail.ziglang.org
+no, I said `if (needle.len > haystack.len - start_index) return null;` is an assertion
+
+1796698656
+grayhatter!~grayhatte@user/grayhatter
+right, that I understood
+
+1796698673
+grayhatter!~grayhatte@user/grayhatter
+I'm confused about > findScalarPos already has the assertion but needs the doc addition
+
+1796698717
+grayhatter!~grayhatte@user/grayhatter
+I think, findScalerPos can't assert if start_index is out of range?
+
+1796698722
+grayhatter!~grayhatte@user/grayhatter
+it'll return null instead?
+
+1796698782
+andrewrk!~andrewrk@mail.ziglang.org
+I didn't see that line, I was looking at slice[i..]
+
+1796698838
+andrewrk!~andrewrk@mail.ziglang.org
+anyway it sounds like you understand and agree with making all these functions assert the start_index is in range
+
+1796699062
+grayhatter!~grayhatte@user/grayhatter
+curl https://srctree.gr.ht/repo/zig/commit/8abd1968d5.patch
+
+1796699107
+grayhatter!~grayhatte@user/grayhatter
+I only updated the docs for the two I changed, and think I got all the other notes/requests
+
+1796718134
+Digit!~user@user/digit
+u-oh, another vid of that too-good-to-be-true fork(?) of zig, mine: https://www.youtube.com/watch?v=XRX7FszdHnk  still feels like (if legit), much can be taken from mine to augment zig.   ... and some may seem a leap too far for zig to follow.
+
+1796718867
+Digit!~user@user/digit
+as one commenter put it: "Minelang looks like a "dialect" of Zig."
+
+1796721458
+tranzystorekk!86175ff574@voidlinux/maintainer/tranzystorekk
+let's not overhype a vaporware without even the courtesy to show source code
+
+1796722123
+vyivel!~vyivel@user/Vyivel
+^
+
+1796723534
+andrewrk!~andrewrk@mail.ziglang.org
+this project looks it is optimized for making exactly this video and doing nothing else
+
+1796730001
+bblack!~bblack@wikimedia/bblack-WMF
+andrewrk: while you're looking at std.mem.find*(), I noticed you recently added a findLastScalar to complement the existing findScalarLast (that you also wrote) :)
+
+1796742970
+andrewrk!~andrewrk@mail.ziglang.org
+ha, oops!
+
+1796743015
+andrewrk!~andrewrk@mail.ziglang.org
+bblack: kind of amazing that they ended up byte for byte identical except for the name
+
+1796743051
+beastd!~kvirc@p5b370f56.dip0.t-ipconnect.de
+it's quite more likely than one might think.
+
+1796743137
+beastd!~kvirc@p5b370f56.dip0.t-ipconnect.de
+i often find out i already did sth before by trying to create the folder or file and there is already sth with that exact name :)
+
+1796743222
+beastd!~kvirc@p5b370f56.dip0.t-ipconnect.de
+so for naming you decided otherwise this time else you would have noticed the same way
+
+1796743312
+andrewrk!~andrewrk@mail.ziglang.org
+yeah
+
+1796743873
+beastd!~kvirc@p5b370f56.dip0.t-ipconnect.de
+andrewrk: and for instances where it happened the same way for me and i found out afterwards: the programs where almost identical :)
+
+1796749877
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+is it just me, or is converting types like "@as(f32, @floatCast(ms_per_frame))" feel like an unnecessarily big mouthful?
+
+1796749914
+Gliptic!~glip@irc.glip.cc
+not just you
+
+1796750552
+bblack!~bblack@wikimedia/bblack-WMF
+if you're doing it a lot, or repeatedly, there's sometimes other ways to refactor
+
+1796750602
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+how so
+
+1796750609
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+and why only sometimes
+
+1796750620
+bblack!~bblack@wikimedia/bblack-WMF
+well because refactoring depends a lot on your context
+
+1796750637
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+i see
+
+1796750638
+bblack!~bblack@wikimedia/bblack-WMF
+e.g. ahead of many repeats of the above in one fn: "const ms_per_frame_x: f32 = @floatCast(ms_per_frame);"
+
+1796750642
+Gliptic!~glip@irc.glip.cc
+sometimes, but not always, without making it harder to read
+
+1796750648
+bblack!~bblack@wikimedia/bblack-WMF
+or store the data types different, or convert them wholesale in a block, etc
+
+1796750678
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+yeah, i considered the latter, but that's not possible in my case.
+
+1796750737
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+Also I'm curious if there's a rationale to not just letting the compiler decide between const and var. If it knows which one a variable should be, why doesn't it just do so itself?
+
+1796750737
+bblack!~bblack@wikimedia/bblack-WMF
+the explicitness is nice in general, it's way better than the C alernative of silent conversions that you hope you remembered to account for the effects of.  Sometimes it can be painful, but I find often that pain can be alleviated by refactoring a bit, personally.
+
+1796750802
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+I see. Hope I'm not coming off as whiny btw. I'm new to zig, so I'm not intimately familiar with the underlying philosophy (aside from unhidden control flow).
+
+1796750826
+bblack!~bblack@wikimedia/bblack-WMF
+well, it documents intent on behalf of the author, if nothing else.  var-free code is much easier for humans and compilers to deal with, but obviously sometimes it's just easier to use a var.
+
+1796750864
+bblack!~bblack@wikimedia/bblack-WMF
+the compiler could infer constness based on whether the value is ever modified, but then you might have intended constness and then accidentally caused a modification in a later edit...
+
+1796750876
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+ahhh
+
+1796750889
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+so the goal is transparency
+
+1796750896
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+in more ways than just control flow
+
+1796750952
+bblack!~bblack@wikimedia/bblack-WMF
+yeah: https://ziglang.org/documentation/master/#Zen
+
+1796750954
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+That was one flaw of C. "inline" and "const" weren't genuine keywords. The former needed compiler fortification to actually mean something.
+
+1796751043
+Gliptic!~glip@irc.glip.cc
+well, const has been there since C89
+
+1796751044
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+ACTION loves zig zen.
+
+1796751105
+bonbonbaron!~bonbonbar@2600:1702:85c0:57b0::13
+what about it?
+
+1796751264
+bblack!~bblack@wikimedia/bblack-WMF
+I think he meant that it is a real keyword with real effects.  C++'s const is a bit stronger, though.
+
+1796751382
+bblack!~bblack@wikimedia/bblack-WMF
+in C, sometimes a smart-enough compiler can prove that a const is really const, but there's all kinds of tricks you can play to modify a const through a non-const pointer to it and so-on.  This is why in many C cases where perf matters "#define FOO 123" is prefered over "const int FOO = 123;"
+
+1796751413
+bblack!~bblack@wikimedia/bblack-WMF
+whereas C++'s stronger const can make compile-time constants
+
+1796755921
+guyfischman!~guyfischm@user/guyfischman
+Is there a codeberg successor to https://github.com/ziglang/zig/issues/903#issuecomment-459508820? I have a laundry list of llvm intrinsics I'd like to retire from my project and don't want to dup tracking.
+
+1796757050
+bblack!~bblack@wikimedia/bblack-WMF
+guyfischman: maybe - Send an explicit Cache-Control: no-store (or private, no-store) on the error response as a belt-and-braces measure.
+
+1796757061
+bblack!~bblack@wikimedia/bblack-WMF
+ugh paste-buffer woes
+
+1796757077
+bblack!~bblack@wikimedia/bblack-WMF
+guyfischman: maybe - https://codeberg.org/ziglang/zig/issues/37600 ?
+
+1796757086
+andrewrk!~andrewrk@mail.ziglang.org
+guyfischman: one moment
+
+1796757150
+andrewrk!~andrewrk@mail.ziglang.org
+#37600 is not actionable, it's too much stuff in one. same problem with that other SIMD issue
+
+1796757175
+andrewrk!~andrewrk@mail.ziglang.org
+if you make a specific, actionable issue related to simd it will help to get the change landed much faster
+
+1796757231
+andrewrk!~andrewrk@mail.ziglang.org
+feel free to make simd related issues, there is much work to be done here 
+
+1796763323
+guyfischman!~guyfischm@user/guyfischman
+bblack: yeah that one seems on point, thanks!
+
+1796763376
+guyfischman!~guyfischm@user/guyfischman
+andrewrk: ack
+
+1796771966
+sjh!~sjh@user/sjh
+hm, confusion.   var a: ?u32 = null;  var b: ?u32 = 2;   how do I check if both are either null or not null, regardless if the u32 values are equivalent?  coming from python, i usually just do   a: int | None = None;  b: int | None = 2;  both_none = a is not None and b is not None 
+
+1796772128
+sjh!~sjh@user/sjh
+here its a test case where if expected is not null, then actual should also be null or test fails. and if they're both not null, then compare the underlying []const u8s with expectEqualSlices
+
+1796772304
+sjh!~sjh@user/sjh
+i guess   if (a) |value| { expect(a, b.?) }   works?
+
+1796772324
+sjh!~sjh@user/sjh
+experiencing brain fry might be enough screen time today
+
+1796772357
+sjh!~sjh@user/sjh
+correction: if (a) |value| { expect(value == b.?) }  
+
