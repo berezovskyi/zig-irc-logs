@@ -1,0 +1,88 @@
+1797131117
+chinmay!558230f1f2@user/chinmay
+are there examples of zig projects with many system integrations?
+
+1797131145
+chinmay!558230f1f2@user/chinmay
+(i need ideas on code organization in build.zig)
+
+1797132951
+andreyorst!~m-4sgxnc@195.154.83.132
+chinmay, maybe sdl3 in allyourcodebases
+
+1797133205
+chinmay!558230f1f2@user/chinmay
+andreyorst: welp: https://github.com/allyourcodebase/SDL/blob/1363f3907b44ca72584e9063cec381fb19a6f53f/build.zig#L210
+
+1797133236
+chinmay!558230f1f2@user/chinmay
+wait i think the main idea would still apply
+
+1797133240
+andrewrk!~andrewrk@mail.ziglang.org
+chinmay: yeah that comment is misguided. it should still make a system integration option
+
+1797133295
+andrewrk!~andrewrk@mail.ziglang.org
+oh it does make one
+
+1797133353
+andrewrk!~andrewrk@mail.ziglang.org
+anyway this isn't where you would put the system integration option. you would put it in the parent package so that you don't even end up fetching SDL if you don't need it 
+
+1797133376
+andrewrk!~andrewrk@mail.ziglang.org
+actually that's exactly what this function is doing. this is API for your build.zig code to @import and call
+
+1797133523
+chinmay!558230f1f2@user/chinmay
+no because my system dependencies are not dlopened
+
+1797133572
+andrewrk!~andrewrk@mail.ziglang.org
+https://github.com/allyourcodebase/SDL/issues/57
+
+1797133575
+andrewrk!~andrewrk@mail.ziglang.org
+simply don't call that function
+
+1797133678
+andrewrk!~andrewrk@mail.ziglang.org
+here are some examples of system integration options: https://codeberg.org/andrewrk/daw/src/branch/main/build.zig
+
+1797133821
+chinmay!558230f1f2@user/chinmay
+ty
+
+1797138655
+chinmay!558230f1f2@user/chinmay
+andrewrk: those don't actually do much with it
+
+1797138774
+chinmay!558230f1f2@user/chinmay
+the problem is that there are many integrations, and writing if (systemintegrationoption) mod.linkSystemLibrary(); else if (lazydependency) |dep| mod.linkLibrary(dep.artifact("foo")); is getting clunky
+
+1797138842
+chinmay!558230f1f2@user/chinmay
+and i was wondering if there was a way to organize the code such that it is not
+
+1797144144
+andrewrk!~andrewrk@mail.ziglang.org
+why is it getting clunky? that looks good
+
+1797173042
+prescientmoon!~prescient@user/prescientmoon
+Hi! Given that RLS is being removed and all, is the best practice for (big) struct initializers to always take an out parameter? (like tigerstyle recommends for example)
+
+1797173232
+prescientmoon!~prescient@user/prescientmoon
+Furthermore, does having a "const empty: Self = ..." default value lead to said value being embeded in the resulting binary? (mostly trying to avoid bloating my binary because of say, some "buffer: [1024 * 1024]u8 = undefined" field)
+
+1797187516
+andrewrk!~andrewrk@mail.ziglang.org
+prescientmoon: no, if the intent is to return a value from a function then you should return a value from a function
+
+1797187584
+andrewrk!~andrewrk@mail.ziglang.org
+but I think you should accept a buffer slice rather than embed it in the struct
+
