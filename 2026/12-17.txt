@@ -1,0 +1,212 @@
+1797496737
+wrl!~wrl@2a03:6000:95f2:610::85
+hey if i'm writing a shared library in zig, is there any way to access environment variables? on windows apparently they're global, but on posix it seems like i would have to link to libc in order to do this.
+
+1797496770
+wrl!~wrl@2a03:6000:95f2:610::85
+it's a shared library because it's a plugin for a host application
+
+1797496911
+fleischie!c3c01eb63c@2a03:6000:1812:100::2f4
+wrl: Is it possible to access the `std.process.Init` parameter of the main function somehow?
+
+1797496990
+vyivel!~vyivel@user/Vyivel
+i imagine the host application is not written in zig
+
+1797497038
+vyivel!~vyivel@user/Vyivel
+also, i think libc is only required on wasi?
+
+1797497044
+vyivel!~vyivel@user/Vyivel
+if i'm reading the docs correctly
+
+1797497387
+andrewrk!~andrewrk@mail.ziglang.org
+wrl: no there is not a way to do that. I recommend to accept the options to your library's init function
+
+1797497425
+andrewrk!~andrewrk@mail.ziglang.org
+note that normally the way shared libraries are shared is via libc
+
+1797497437
+andrewrk!~andrewrk@mail.ziglang.org
+i.e. the dynamic loading code is in libc
+
+1797497904
+wrl!~wrl@2a03:6000:95f2:610::85
+fleischie: unfortunately no, the host application is a wildcard. most of them are written in c++.
+
+1797497928
+wrl!~wrl@2a03:6000:95f2:610::85
+andrewrk: this is for audio plugins. there's really no nice way of passing these sorts of things in.
+
+1797498007
+wrl!~wrl@2a03:6000:95f2:610::85
+and then i'm only using this for debug/logging levels (setting an env var for "log all api calls to a file", more or less), so i don't think i want to drag in libc just for this
+
+1797498026
+wrl!~wrl@2a03:6000:95f2:610::85
+then again the whole ecosystem is written in c++ anyway so it's not a *huge* deal
+
+1797532394
+exfalsoquodlibet!a7085e0f71@user/exfalsoquodlibet
+Hi! Is there a way to measure the memory footprint of a value?
+
+1797532448
+exfalsoquodlibet!a7085e0f71@user/exfalsoquodlibet
+I've implemented a succinct data structure and I'd like to produce some graph about memory consumption wrt data size
+
+1797532657
+exfalsoquodlibet!a7085e0f71@user/exfalsoquodlibet
+Would `std.mem.asBytes` do the job?
+
+1797532812
+Gliptic!~glip@irc.glip.cc
+asBytes will only give you a pointer to array of size @sizeOf the type
+
+1797532892
+Gliptic!~glip@irc.glip.cc
+so if that's what you want, you'd use @sizeOf directly, but it's only telling you the size in that immediate value, not anything else pointed to indirectly
+
+1797532945
+exfalsoquodlibet!a7085e0f71@user/exfalsoquodlibet
+I do want the size of anything else pointed to indirectly indeed :-)
+
+1797533033
+Gliptic!~glip@irc.glip.cc
+it'd be possible to write a function that calculates this recursively, but it has various problems
+
+1797533060
+Gliptic!~glip@irc.glip.cc
+like telling what parts are actually owned by the type and not shared
+
+1797533099
+Gliptic!~glip@irc.glip.cc
+or knowing the actual type of abstract pointers etc.
+
+1797533138
+exfalsoquodlibet!a7085e0f71@user/exfalsoquodlibet
+mmm, I believe I can do it by hand indeed. The data-structure is not that complicated in that regard
+
+1797533173
+Gliptic!~glip@irc.glip.cc
+if it's for a specific data structure, sure
+
+1797533426
+exfalsoquodlibet!a7085e0f71@user/exfalsoquodlibet
+yeah, I'm not at the level of generalising this sort of stuff :-)
+
+1797533765
+timide!~timide@user/timide
+i believe @sizeOf would also include the padding in your structs
+
+1797533936
+timide!~timide@user/timide
+looking for simple rules to sort my imports and "aliases", is anyone aware of conventions or references to read on that topic?
+
+1797534830
+andrewrk!~andrewrk@mail.ziglang.org
+wrl: are the plugins really not based on libc?
+
+1797534951
+bblack!~bblack@wikimedia/bblack-WMF
+related, btw, donno if Zig has noticed this paper yet talking about splitting libc from loading: https://arxiv.org/abs/2612.23815
+
+1797534965
+bblack!~bblack@wikimedia/bblack-WMF
+it's an interesting potential future
+
+1797535771
+ifreund!2940d10f8b@user/ifreund
+bblack: yeah it would be nice but I'd be surprised if it actually becomes the widespread default
+
+1797536188
+andrewrk!~andrewrk@mail.ziglang.org
+oh neat
+
+1797536196
+andrewrk!~andrewrk@mail.ziglang.org
+Rui Ueyama strikes again
+
+1797537454
+ZVarpub!~Nonee@user/ZVarpub
+Hi! I've got an assignment to make a contribution to an open source project in the area of "software security" (whatever that means...). Does anyone know some low-hanging fruits in some zig projects, or alternatively how hard would it be to implement seccomp bindings for Zig?
+
+1797537595
+nephele!~vision@i59F516F8.versanet.de
+ACTION wonders if implementing pledge() or equivalent would work for some zig projects
+
+1797537674
+bblack!~bblack@wikimedia/bblack-WMF
+ZVarpub: the first thing that pops to mind to me, would be to use Zig's own Ast parser stuff to audit a Zig project for the syscalls it actually uses when compiled, and then use that to emit an accurate seccomp filter that won't break the program but limits everything that's not actually needed.
+
+1797537707
+bblack!~bblack@wikimedia/bblack-WMF
+the pieces are kinda all there for that, you just have to wire it up
+
+1797537782
+ZVarpub!~Nonee@user/ZVarpub
+I have about three weeks to work on the feature, and it does not need to be necessarily upstream at the end of the period. I haven't done THAT much Zig, nothing more advanced than Ziglings exercies. Do you think it'd be a good project to tackle, if I know low level C?
+
+1797538181
+bblack!~bblack@wikimedia/bblack-WMF
+Maybe? It's worth at least trying and seeing how it goes for a few hours?  You can parse from source to Ast using Zig's own std module: std.zig.Ast.parse() (code is in lib/std/zig/Ast.zig and friends)
+
+1797538226
+bblack!~bblack@wikimedia/bblack-WMF
+and then I assume walk the Ast, find where there are calls that reach std.os.linux.syscallN and such
+
+1797538249
+bblack!~bblack@wikimedia/bblack-WMF
+(that would maybe work for a project that doesn't link libc, anyways)
+
+1797538274
+bblack!~bblack@wikimedia/bblack-WMF
+you could look at calls reaching into std.c as well, I guess
+
+1797538287
+ZVarpub!~Nonee@user/ZVarpub
+The caveat is that I have to submit the idea in 50 minutes. It was supposed to be a team project, and each member had to come up with an idea, but something came up and I had to find a backup. Regardless, I'll submit the idea and, if approved, expect to see me for the near future :^)
+
+1797538300
+bblack!~bblack@wikimedia/bblack-WMF
+good luck :)
+
+1797538339
+ZVarpub!~Nonee@user/ZVarpub
+It sounds like it'd be actually useful so I'm glad to work on some actual project. A couple classmates of mine are doing auto-censoring of license plates via ALPR's, but I prefer low level stuff 
+
+1797542824
+ovf!sid19068@id-19068.hampstead.irccloud.com
+i've been looking at recent commits and i'm curious what's the use case for libc wctype reimplementations? if it's to support libc-dependent third-party c code then they are quite incomplete for not supporting codepoints>255. https://codeberg.org/ziglang/zig/pulls/35200
+
+1797543130
+andrewrk!~andrewrk@mail.ziglang.org
+ovf: are you willing to submit that criticism in the form of additional unit tests in test/c.zig ?
+
+1797543213
+ovf!sid19068@id-19068.hampstead.irccloud.com
+andrewrk: ...and the necessary code additions to make them pass? yes, if the intention is to indeed replicate musl's implementation.
+
+1797543235
+andrewrk!~andrewrk@mail.ziglang.org
+I wasn't even asking for the fixes, but by all means
+
+1797543259
+andrewrk!~andrewrk@mail.ziglang.org
+the intention is to be spec compliant, and when in doubt, musl's implementation is a good choice
+
+1797543410
+ovf!sid19068@id-19068.hampstead.irccloud.com
+looking at the musl implementation (which very usefully is right there in the diff, being removed by the pr), the zig one will likely be quite a direct translation of it. at least i don't see anything requiring a different approach.
+
+1797543453
+andrewrk!~andrewrk@mail.ziglang.org
+you could also try communicating this on the PR and see if the person wants to follow-up
+
+1797543627
+ovf!sid19068@id-19068.hampstead.irccloud.com
+thanks!
+
