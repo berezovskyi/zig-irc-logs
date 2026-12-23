@@ -1,0 +1,108 @@
+1797933612
+lumidify!~lumidify@user/lumidify
+Hi, I asked a while ago if there's any way to determine if two directories are the same since std.Io.Dir.stat() only gives me the inode, not the st_dev field that 'struct stat' includes, so there could potentially be false positives when the dirs are on different filesystems. Since I didn't get an answer last time, I thought I'd re-ask, but with concrete examples why I need this functionality (maybe someone 
+
+1797933618
+lumidify!~lumidify@user/lumidify
+has a completely different idea how to go about it).
+
+1797933623
+lumidify!~lumidify@user/lumidify
+One application is to catch symlink loops (e.g. a is a directory, a/b is a symlink to a). If I can determine if two directories are the same, I can keep track of all visited directories and compare them with any new directory I'm opening.
+
+1797933661
+lumidify!~lumidify@user/lumidify
+The other application I have is that I need to move files between two directories (which are allowed to be the same), while also modifying a separate file contained in each directory which contains metadata about each file in the directory. In this case, I can't just open both metadata files, move the metadata from one to the other, and then write them again, because they could be the same file. It's 
+
+1797933667
+lumidify!~lumidify@user/lumidify
+possible to do this properly without being able to determine if the directories are the same, but it involves unnecessarily reading/writing the metadata files multiple times, which is a bit of a hassle.
+
+1797933744
+andrewrk!~andrewrk@mail.ziglang.org
+lumidify: you can always bypass the std lib's cross platform abstractions and reach for the os primitives to do this kind of thing. but it may make your application less portable
+
+1797933783
+andrewrk!~andrewrk@mail.ziglang.org
+there may be an opportunity here to improve std lib, feel free to make a case for that in an issue
+
+1797933820
+lumidify!~lumidify@user/lumidify
+Yeah, that was going to be my fallback option. My program doesn't really need to run on anything non-POSIX (really just Linux and BSD-based systems), so regular libc stat should be available anywhere.
+
+1797933939
+lumidify!~lumidify@user/lumidify
+I'll think about opening an issue, although I'm not sure how well st_dev maps to some of the systems supported by Zig, I'd need to research that a bit more. I probably won't get around to that anytime soon, though...
+
+1797934053
+andrewrk!~andrewrk@mail.ziglang.org
+I don't even see a dev field on statx
+
+1797934065
+andrewrk!~andrewrk@mail.ziglang.org
+are you sure you need this to implement checking for symlink loops?
+
+1797934166
+lumidify!~lumidify@user/lumidify
+Hmm, when I look at the manpage statx(2) here, it mentions stx_dev_major and stx_dev_minor
+
+1797934182
+andrewrk!~andrewrk@mail.ziglang.org
+I see those
+
+1797934350
+lumidify!~lumidify@user/lumidify
+I'm not sure how else to check for symlink loops because I need some way to check if two directories are the same. I just saw that a C program for walking directory hierarchies used the inode and device number to check if directories are the same.
+
+1797934892
+lumidify!~lumidify@user/lumidify
+IIRC I looked at the OpenBSD version of fts(3), which looks at the inode and device number: https://github.com/openbsd/src/blob/master/lib/libc/gen/fts.c#L857
+
+1797934971
+lumidify!~lumidify@user/lumidify
+If there's a different way to achieve this functionality, I'd be glad to use that instead, I just couldn't come up with anything.
+
+1797936240
+andrewrk!~andrewrk@mail.ziglang.org
+lumidify: I mean what about paths?
+
+1797937681
+ovf!sid19068@id-19068.hampstead.irccloud.com
+briefly looked at the prior art: plenty of runtimes expose checking whether two file paths refer to the same file (c++ std::filesystem::equivalent, java Files.isSameFile, python os.path.samefile) or the same for two file descriptors (go os.SameFile, python os.path.sameopenfile). some expose an opaque key that can be used for a similar comparison (e.g. jave BasicFileAttributes.fileKey)
+
+1797937900
+ovf!sid19068@id-19068.hampstead.irccloud.com
+the opaque key approach is very appealing but as the java documentation notes it can easily outlive the state of the system to which it applies, whereas the same() comparisons are at least  point-in-time (though very likely not truly atomic?)
+
+1797937923
+Earnestly!~earnest@user/earnestly
+(some interesting work on this problem as an aside: <https://9p.io/sys/doc/lexnames.html>)
+
+1797943183
+lumidify!~lumidify@user/lumidify
+andrewrk: Paths wouldn't work at all because of symlinks, or am I missing something?
+
+1797943234
+lumidify!~lumidify@user/lumidify
+ovf: Cool, I hadn't actually checked what other languages do there. https://en.cppreference.com/cpp/filesystem/equivalent mentions that on POSIX, st_dev and st_ino are checked.
+
+1797943272
+lumidify!~lumidify@user/lumidify
+Earnestly: Interesting link! Yeah, symlinks are a pain, so many weird things can happen because of them...
+
+1797943813
+ovf!sid19068@id-19068.hampstead.irccloud.com
+indeed that's how you'd implement that on posix. i think the more salient point is that there seems to be strong evidence of an api testing two paths or descriptors for equivalence being part of the standard runtime library.
+
+1797964867
+ovf!sid19068@id-19068.hampstead.irccloud.com
+amusingly enough the windows side of this is already implemented in lib/compiler/maker/Watch.zig by https://codeberg.org/ziglang/zig/commit/2de0e2eca36f39c077b48d0dc4e4d7ddebe0d553 
+
+1797974280
+lumidify!~lumidify@user/lumidify
+Interesting, thanks for digging that up (I didn't mean to nerd-snipe anyone here :P).
+
+1797974588
+rsarv3006!~rsarv3006@user/rsarv3006
+:D
+
