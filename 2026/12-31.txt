@@ -1,0 +1,340 @@
+1798721398
+lain`_!~lain`@user/lain/x-9874679
+is there a way to make literals not const?
+
+1798721588
+Affliction!~afflictio@idlerpg/player/affliction
+lain`_: Could you expand on that?
+
+1798721797
+Affliction!~afflictio@idlerpg/player/affliction
+literals don't really exist at runtime, so, naturally they'd have to be assigned to a variable
+
+1798737760
+digital!~digital@boing.dinid.net
+I'm writing a program to launch an executable and I want to modify the environment before that. I can call clearRetainingCapacity on init.environMap, but that doesn't actually modify the environment (as seen by std.c.getenv). how would I do that in zig?
+
+1798740230
+slowstatic!e7313d504d@user/slowstatic
+digital: you're calling clearRetainingCapacity and setting it as the std.process.SpawnOptions.environ_map passed to std.process.spawn?
+
+1798748971
+avih!~quassel@23.94.231.119
+andrewrk: i can reproduce it. how can i help troubleshoot?
+
+1798749009
+avih!~quassel@23.94.231.119
+for the record, from elsewhere: "in a ramdrive, and i get the same error now as back then: error: unable to find zig self exe path: Unexpected  (in this case, after ./zig cc test.c)"
+
+1798749051
+avih!~quassel@23.94.231.119
+and on windows, with ImDisk ramdrive (AIM ramdrive does work, but not ImDisk)
+
+1798749064
+andrewrk!~andrewrk@mail.ziglang.org
+avih: if you manage to reproduce it in a debug build, it should even tell you which function and where it is returning error.Unexpected
+
+1798749086
+andrewrk!~andrewrk@mail.ziglang.org
+how hard would it be for you to obtain a debug build of zig?
+
+1798749086
+avih!~quassel@23.94.231.119
+i don't think i tried debug build. is it available to download together with the others?
+
+1798749093
+andrewrk!~andrewrk@mail.ziglang.org
+unfortunately no
+
+1798749107
+avih!~quassel@23.94.231.119
+if you give me a link, i'd download it
+
+1798749123
+andrewrk!~andrewrk@mail.ziglang.org
+let me think for a moment
+
+1798749335
+avih!~quassel@23.94.231.119
+alternatively, you could download ImDisk and observe it yourself (it's open source, very reliable, and tiny). it's easiest to install from here https://sourceforge.net/projects/imdisk-toolkit/files/ (3rd party wrapper, promoted by the maintainer) and the source and home page are here https://ltr-data.se/opencode.html#ImDisk
+
+1798749348
+andrewrk!~andrewrk@mail.ziglang.org
+avih: https://zigbin.io/f77168 - compile this with `zig build-exe repro.zig` and copy it to your ram drive, then run it and see if you get a helpful stack trace
+
+1798749401
+avih!~quassel@23.94.231.119
+just download this tiny file, and run that command?
+
+1798749426
+avih!~quassel@23.94.231.119
+presumably it would take a while to complete? (seconds? minutes? many minutes?)
+
+1798749429
+andrewrk!~andrewrk@mail.ziglang.org
+compile the tiny file into an executable, then put that executable somewhere and then execute it
+
+1798749436
+andrewrk!~andrewrk@mail.ziglang.org
+should be less than a second
+
+1798749439
+avih!~quassel@23.94.231.119
+oh
+
+1798749465
+avih!~quassel@23.94.231.119
+wait, let me set it up again from scratch with a recent zig download. might take a while.
+
+1798749473
+andrewrk!~andrewrk@mail.ziglang.org
+no rush
+
+1798749495
+andrewrk!~andrewrk@mail.ziglang.org
+for example if I run it from ~/tmp then it prints
+
+1798749497
+andrewrk!~andrewrk@mail.ziglang.org
+info: self_exe_path="/home/andy/tmp/test"
+
+1798749504
+avih!~quassel@23.94.231.119
+but it would probably be much quicker if you follow my 1st link and setup the ramdrive yourself, but i'd still try your thing out)
+
+1798749525
+avih!~quassel@23.94.231.119
+oh, i see.
+
+1798749539
+avih!~quassel@23.94.231.119
+i thought this would build a debug zig. gotcha.
+
+1798749557
+andrewrk!~andrewrk@mail.ziglang.org
+I realized you don't actually need a debug zig because the function in question is in std lib 
+
+1798749563
+andrewrk!~andrewrk@mail.ziglang.org
+just need a small debug test program
+
+1798749588
+avih!~quassel@23.94.231.119
+yeah, i figured that the when you said what it should do :)
+
+1798749689
+avih!~quassel@23.94.231.119
+andrewrk: btw, i tried zig cc to compile a trivial int main(void) { return 42; }, and that ended up ~ 60k (or 200k without strip). is that expected?
+
+1798749860
+avih!~quassel@23.94.231.119
+also, unrelated, i noticed that first time compiling something it takes a long time, but later compiling the same file is instant. i'm guessing it's caching some object files or some such? where is it cached? at the zig root dir? at the home dir?
+
+1798749869
+andrewrk!~andrewrk@mail.ziglang.org
+avih: no, I would expect 6K
+
+1798749874
+andrewrk!~andrewrk@mail.ziglang.org
+which is what happend when I tried it just now
+
+1798749919
+andrewrk!~andrewrk@mail.ziglang.org
+https://ziglang.org/documentation/master/build.html#The-Cache-System
+
+1798749933
+avih!~quassel@23.94.231.119
+how did you compile? i did ./zig cc test.c   or   ./zig cc -Wl,--strip-all test.c
+
+1798749944
+andrewrk!~andrewrk@mail.ziglang.org
+zig cc -o hello hello.c -O2
+
+1798749972
+avih!~quassel@23.94.231.119
+hmm.. i didn't use -O2. do you think this should make a big diff?
+
+1798749991
+avih!~quassel@23.94.231.119
+(your repro compiled, let me see what it does at the ramdrive)
+
+1798750019
+andrewrk!~andrewrk@mail.ziglang.org
+I got 6.3K with `zig cc -o hello hello.c`
+
+1798750051
+avih!~quassel@23.94.231.119
+interesting. i'll try that soon.
+
+1798750078
+avih!~quassel@23.94.231.119
+re the repro, the first line of the following output is printed many times, and that's its tail:
+
+1798750079
+avih!~quassel@23.94.231.119
+error.Unexpected NTSTATUS=0xc0000010 (INVALID_DEVICE_REQUEST)
+
+1798750079
+avih!~quassel@23.94.231.119
+Stack overflow (no address available)
+
+1798750079
+avih!~quassel@23.94.231.119
+aborting due to recursive panic
+
+1798750129
+andrewrk!~andrewrk@mail.ziglang.org
+bingo
+
+1798750143
+avih!~quassel@23.94.231.119
+not that many times actually. just 33 lines of that
+
+1798750154
+andrewrk!~andrewrk@mail.ziglang.org
+did it show on which line INVALID_DEVICE_REQUEST is being converted into error.Unexpected?
+
+1798750182
+avih!~quassel@23.94.231.119
+no. that's the whole output, except that the 1st line is duplicated 32 more times before this part
+
+1798750194
+andrewrk!~andrewrk@mail.ziglang.org
+would you mind sharing the full output?
+
+1798750230
+avih!~quassel@23.94.231.119
+https://paste.c-net.org/ElliotAccount
+
+1798750306
+andrewrk!~andrewrk@mail.ziglang.org
+ah, I think the stack printing code itself needed this function to work in order to print a stack trace :)
+
+1798750314
+andrewrk!~andrewrk@mail.ziglang.org
+that's why it's printed 33 times
+
+1798750314
+avih!~quassel@23.94.231.119
+(and in an AIM ramdrive it prints some reasonable path. it only happens with ImDisk ramdrive)
+
+1798750340
+avih!~quassel@23.94.231.119
+i believe you ;)
+
+1798750374
+andrewrk!~andrewrk@mail.ziglang.org
+well, I think this is enough for a useful bug report, thank you
+
+1798750433
+avih!~quassel@23.94.231.119
+sure. keep in mind the 1st link i posted earlier. it' tiny, doesn't require reboot, nd works real nice.
+
+1798750442
+avih!~quassel@23.94.231.119
+(ImDisk)
+
+1798750450
+andrewrk!~andrewrk@mail.ziglang.org
+understood
+
+1798750458
+andrewrk!~andrewrk@mail.ziglang.org
+would you mind sharing your `zig version` output?
+
+1798750472
+avih!~quassel@23.94.231.119
+but if you need more tests, just ping me
+
+1798750489
+avih!~quassel@23.94.231.119
+i got th latest just now, iirc nov-02? win64
+
+1798750547
+andrewrk!~andrewrk@mail.ziglang.org
+it would really help to have the output of `zig version` that you used for this test
+
+1798750550
+avih!~quassel@23.94.231.119
+0.17.1
+
+1798750555
+andrewrk!~andrewrk@mail.ziglang.org
+ah gotcha, thanks
+
+1798750599
+avih!~quassel@23.94.231.119
+i tried zig in the past too, maybe a year or so ago, and it had the same issue
+
+1798750654
+avih!~quassel@23.94.231.119
+(i did try --version but that didn't work... hard to read the whole output to find it's without "--"...)
+
+1798750661
+avih!~quassel@23.94.231.119
+had*
+
+1798750714
+avih!~quassel@23.94.231.119
+probably wouldn't hurt to support --version too. but i'm sure you have reasons not to :)
+
+1798750834
+andrewrk!~andrewrk@mail.ziglang.org
+it's always a tradeoff between satisfying incompatible expectations/norms and keeping things consistent
+
+1798750834
+avih!~quassel@23.94.231.119
+oh, the cache is at AppData/local. I was looking at AppData/roaming.
+
+1798750872
+avih!~quassel@23.94.231.119
+yeah, not arguing. you know the same as me how common --version is. i'm sure you have your reasons :)
+
+1798751217
+andrewrk!~andrewrk@mail.ziglang.org
+avih: I filed https://codeberg.org/ziglang/zig/issues/38183 on your behalf. thank you for looking into it with me
+
+1798751232
+avih!~quassel@23.94.231.119
+andrewrk: still getting 200K with your zig cc command (windows 64)
+
+1798751250
+avih!~quassel@23.94.231.119
+thanks, i'll try to follow it
+
+1798751260
+andrewrk!~andrewrk@mail.ziglang.org
+avih: I was on x86_64 linux
+
+1798751307
+avih!~quassel@23.94.231.119
+that's quite a chunky binary for such a trivial program..
+
+1798751345
+andrewrk!~andrewrk@mail.ziglang.org
+what would you expect? I'm less familiar with windows
+
+1798751410
+avih!~quassel@23.94.231.119
+but windows. shit happens :) fwiw, with plain clang it's 14K after strip, 88K before strip. in zig cc it's 60k/200k
+
+1798751485
+avih!~quassel@23.94.231.119
+i wouldn't worry about it, but in case you care and wasn't aware.
+
+1798751530
+avih!~quassel@23.94.231.119
+(ucrt clang, same as what zig cc uses, as far as i can tell, though not necessarily identical version)
+
+1798752554
+avih!~quassel@23.94.231.119
+andrewrk: btw, how's your impression with codeberg as main forge for zig? i only used it minimally. feels ok, maybe a bit slow sometimes (presumably crawlers)
+
+1798755648
+wrl!~wrl@2a03:6000:95f2:610::85
+hey is there any (convenient) way to have `std.Io.Select` re-arm something that was called with `.async()` after the `Select`'s `async()` is triggered on it?
+
+1798755692
+wrl!~wrl@2a03:6000:95f2:610::85
+i don't want to just re-`.init()` the `Select` in an infinite loop but maybe that's the move? seems inefficient
+
